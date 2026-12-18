@@ -1,0 +1,13 @@
+{
+  "name": "qwas-api-offload",
+  "owner": {
+    "name": "aqqsz889-spec"
+  },
+  "plugins": [
+    {
+      "name": "qwas-api-offload",
+      "source": "./",
+      "description": "Offload heavy generation to the Claude API via the official ant CLI, with difficulty-based model routing."
+    }
+  ]
+}
