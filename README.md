@@ -21,24 +21,25 @@ If a result is clearly inadequate it reruns once, one level up.
 (web & desktop) and the mobile app (cloud sandbox), and Claude Code cloud sessions.
 
 **How it works**
-- `scripts/apirun.sh` detects the platform, installs the matching official `ant` release (SHA-256 verified, no sudo),
+- Claude follows `SKILL.md`: detects the platform, installs the matching official `ant` release (SHA-256 verified, no sudo),
   logs in with OAuth (browser on a local machine; link + one-time code in chat/mobile), sends the request
   (prompt from a file, images/PDFs/code attached), writes the reply to a file, and logs token usage.
 - No API keys are ever pasted into chat.
 - Results are written to files instead of the conversation, so only a small amount of the conversation's own quota is used.
 
 **What this plugin runs, sends, and fetches (disclosure)**
-- Runs only `skills/api-offload/scripts/apirun.sh` (readable bash), when the skill tells Claude to. No hooks, no MCP servers.
-- Downloads the official `ant` release archive and its checksum file from `github.com/anthropics/anthropic-cli/releases`,
-  verifies SHA-256, and installs it to `~/.local/bin` (no sudo). Version pinned by default, overridable with `APIRUN_ANT_VERSION`.
-- Sends your prompt and any files you attach to `api.anthropic.com` (Claude Messages API) through `ant`, using your own login.
-- Login uses Anthropic's OAuth at `platform.claude.com`; `ant` stores the credentials locally in `~/.config/anthropic/`.
-  The plugin never asks for, reads, or sends API keys; `apirun.sh logout` revokes and deletes the login.
-- `doctor` makes one unauthenticated request to `api.anthropic.com` to test connectivity.
-- Writes results to job folders you choose and a local usage log at `~/.api-offload/usage.csv`. Nothing is sent anywhere else.
+- The plugin is instructions only (`skills/api-offload/SKILL.md`): no scripts, hooks or MCP servers. Claude runs the
+  commands it describes with its own shell tool, in the user's session.
+- Installing `ant`: downloads the official release archive and its checksum file from
+  `github.com/anthropics/anthropic-cli/releases`, checks the SHA-256, and copies the binary to `~/.local/bin` (no sudo).
+- Requests: sends the user's prompt and the files they choose to attach to `api.anthropic.com` (Claude Messages API)
+  through `ant`, signed in as the user.
+- Login: Anthropic's OAuth at `platform.claude.com`; `ant` keeps the login in its own local config folder.
+  The plugin never asks for, reads, or sends API keys or other credentials; `ant auth logout` revokes the login.
+- Local files only: results in job folders the user picks, and a usage log at `~/.api-offload/usage.csv`.
 
 **Install**
-- claude.ai / desktop app: upload `api-offload.skill` (or a zip of `skills/api-offload/`) in your skill settings.
+- claude.ai / desktop app: upload `api-offload.skill` (a zip of `skills/api-offload/`) in your skill settings.
 - Claude Code: `/plugin marketplace add aqqsz889-spec/qwas-api-offload` then `/plugin install qwas-api-offload@qwas-api-offload`,
   or copy `skills/api-offload/` into `~/.claude/skills/`.
 
@@ -69,22 +70,21 @@ and asks you to authorize.
 claude.ai 网页版、桌面端聊天、手机 App（云端环境）；Claude Code 云端会话。
 
 **工作原理**
-- `scripts/apirun.sh` 会自动识别系统，安装对应的官方 `ant`（先校验 SHA-256，不需要 sudo）。
+- Claude 按照 `SKILL.md` 自动识别系统，安装对应的官方 `ant`（先校验 SHA-256，不需要 sudo）。
 - 登录走 OAuth：在本机会直接弹出浏览器授权；在聊天或手机上，会给你一个链接，你授权后把一次性代码发回来。
 - 发送请求时，提示词从文件读取，可以附带图片、PDF、代码；回复写进文件，并记录 token 用量。
 - 全程不需要在聊天里发 API Key。
 - 结果写成文件、不贴回对话，所以对话本身只占用很少一点额度。
 
 **本插件会运行、发送和下载什么（披露）**
-- 只运行 `skills/api-offload/scripts/apirun.sh`（可直接阅读的 bash 脚本），而且只在 skill 让 Claude 运行时才运行。没有 hooks，也没有 MCP 服务器。
-- 会从 `github.com/anthropics/anthropic-cli/releases` 下载官方 `ant` 压缩包和校验文件，核对 SHA-256 后装到 `~/.local/bin`（不需要 sudo）。默认固定版本，可以用 `APIRUN_ANT_VERSION` 改。
-- 通过 `ant`、用你自己的登录，把提示词和你附上的文件发送到 `api.anthropic.com`（Claude Messages API）。
-- 登录走 Anthropic 在 `platform.claude.com` 的 OAuth，登录信息由 `ant` 保存在本地的 `~/.config/anthropic/`。插件从不索要、读取或发送 API Key；运行 `apirun.sh logout` 会撤销并删除登录信息。
-- `doctor` 会向 `api.anthropic.com` 发一个不带登录信息的请求，用来测试网络是否连通。
-- 结果写到你指定的任务文件夹，用量记在本地的 `~/.api-offload/usage.csv`，不会发送到其他任何地方。
+- 插件只包含操作说明（`skills/api-offload/SKILL.md`），没有脚本、hooks 或 MCP 服务器。说明里的命令由 Claude 在用户自己的会话里用自带的命令行工具执行。
+- 安装 `ant`：从 `github.com/anthropics/anthropic-cli/releases` 下载官方压缩包和校验文件，核对 SHA-256 后复制到 `~/.local/bin`（不需要 sudo）。
+- 发送请求：通过 `ant`、以用户自己的登录身份，把用户的提示词和用户选择附上的文件发送到 `api.anthropic.com`（Claude Messages API）。
+- 登录：走 Anthropic 在 `platform.claude.com` 的 OAuth，登录信息由 `ant` 保存在它自己的本地配置文件夹里。插件从不索要、读取或发送 API Key 或任何其他凭证；运行 `ant auth logout` 即可撤销登录。
+- 只写本地文件：结果写到用户指定的任务文件夹，用量记在 `~/.api-offload/usage.csv`。
 
 **安装**
-- claude.ai 或桌面端：在 skill 设置里上传 `api-offload.skill`（或者 `skills/api-offload/` 打成的 zip）。
+- claude.ai 或桌面端：在 skill 设置里上传 `api-offload.skill`（即 `skills/api-offload/` 打成的 zip）。
 - Claude Code：运行 `/plugin marketplace add aqqsz889-spec/qwas-api-offload`，再运行 `/plugin install qwas-api-offload@qwas-api-offload`；
   也可以直接把 `skills/api-offload/` 复制到 `~/.claude/skills/`。
 
