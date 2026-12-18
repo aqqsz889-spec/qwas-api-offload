@@ -15,5 +15,6 @@
     "batch"
   ],
   "homepage": "https://github.com/aqqsz889-spec/qwas-api-offload",
-  "repository": "https://github.com/aqqsz889-spec/qwas-api-offload"
+  "repository": "https://github.com/aqqsz889-spec/qwas-api-offload",
+  "icon": ".claude-plugin/icon.png"
 }
