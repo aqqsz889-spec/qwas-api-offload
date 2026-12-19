@@ -1,134 +1,89 @@
 ---
 name: api-offload
-description: Offload heavy generation work to the Claude API (billed to the user's Claude Console account instead of their subscription) with Anthropic's official ant CLI, choosing Haiku, Sonnet, Opus or Fable by task difficulty. Works in Claude Code desktop and CLI where ant is installed. Use when the user says "use the API", "用API跑", "走API", or a task is large.
+description: Hand heavy generation work to the Claude API, billed to the user's Claude Console account instead of their subscription, through Anthropic's official ant CLI, and pick Haiku, Sonnet, Opus or Fable by task difficulty. Use when the user says "use the API", "用API跑", "走API", or a task is large.
 ---
 
 # api-offload
 
 The conversation runs on whatever account the user is signed in with. Keep that part small: understand the request,
-judge difficulty, pick a model, check the result. Send the token-heavy generation to the Claude API with the official
-`ant` CLI, which bills the user's Claude Console organization.
+judge difficulty, pick a model, check the result. Send the heavy generation to the Claude API with Anthropic's
+official ant CLI, which bills the user's Claude Console organization.
 
-Reply to the user in their language. Everything below is instructions for you; run the commands yourself with your
-shell tool. Never ask the user for an API key, password or token, and never read one from their machine.
+Reply in the user's language.
 
 ## When to use
-- The user says "use the API", "用 API 跑", "走 API", "don't use my quota", or the job is large (batches of files,
-  long documents, a whole problem set, big-file summaries).
+- The user asks to use the API instead of their quota, or the job is large: many files, long documents, a whole
+  problem set, a big file to summarize.
 - Not for quick questions or back-and-forth discussion, or when the user says not to.
 
-## Step 0: Check that ant is installed
-This skill needs Anthropic's official `ant` CLI, version 2.21.0, installed by the user beforehand (the README's
-"Install ant" section has the pinned version and checksums). This skill never downloads or installs software.
+## 1. Check that ant is ready
+This skill relies on Anthropic's official ant CLI, version 2.21.0, which the user sets up on their own computer
+beforehand, as the plugin's README says. This skill never obtains or sets up software for the user.
 
-- Find `ant`: `command -v ant`, or `~/.local/bin/ant` (`ant.exe` on Windows). Check it with `ant --version`.
-- If `ant` is missing: stop, tell the user it must be installed first, and point them to the "Install ant" section of
-  this plugin's README (https://github.com/aqqsz889-spec/qwas-api-offload#install-ant). Do not download or install it
-  yourself, and do not fall back to doing the work on the subscription.
-- Cloud sandboxes (claude.ai chat, mobile app, cloud sessions) start empty and don't have `ant`, so this skill works where
-  the user has installed it: Claude Code desktop (Local) or Claude Code CLI on their own computer. Say so if the user
-  asks for it in a sandbox.
+- Look for ant on the user's computer and confirm its version.
+- If ant isn't there, stop. Tell the user this skill needs it and point them to the README. Don't obtain it yourself, and don't
+  quietly do the work on the subscription instead.
+- Cloud sandboxes (claude.ai chat, the mobile app, cloud sessions) don't have ant, so this skill works in Claude Code
+  on the user's own computer. Say so if the user asks for it elsewhere.
+- If the Claude API can't be reached, stop and explain that a proxy or firewall on the computer is the usual cause.
 
-Check the network: an unauthenticated request to `https://api.anthropic.com/v1/messages` should return HTTP 401 or 405.
-If it can't connect, stop and explain: usually a proxy or firewall on the computer (for WSL, suggest
-`networkingMode=mirrored` in `%USERPROFILE%\.wslconfig`, then `wsl --shutdown`).
+## 2. Sign in to the Claude Console
+- Ask ant whether it is already signed in.
+- If not, start ant's browser sign-in. Tell the user to sign in to the Claude Console in the browser window that opens,
+  choose the organization to bill, and approve. On a computer without a browser, use ant's sign-in mode that prints a
+  link, send the user that link, and pass back the one-time code they copy from the page.
+- Never ask the user to paste anything else into the chat.
 
-## Step 1: Log in (OAuth to the Claude Console)
-Check with `ant auth status`: the text "not configured" means no login yet.
+## 3. Judge difficulty and choose the model yourself
+Rate each task before sending it (each file, for batches). Use the user's model if they named one.
 
-Local machine with a browser (Windows, macOS, Linux desktop): run `ant auth login --timeout 10m`. A browser opens;
-tell the user to sign in to the Claude Console, choose the organization to bill, and click Authorize. The command
-finishes by itself.
-
-No browser here (WSL, SSH sessions, headless Linux): run the login in the background so it
-can wait for the code.
-1. Create `~/.api-offload/login/` with a FIFO named `fifo` in it (`mkfifo`). Start
-   `ant auth login --no-browser --timeout 15m` in the background with `nohup`, with stdin attached to the FIFO opened
-   read-write (`exec 3<>fifo` in the background shell, then `<&3`), and its output going to `log` in the same folder.
-   Save its PID.
-2. Wait until the log contains the authorize URL (`https://platform.claude.com/oauth/authorize?...`). Send it to the
-   user as a clickable link and ask them to open it, sign in to the Claude Console, choose the
-   organization, click Authorize, and send back the code the page shows. It is single-use and expires in about
-   15 minutes; ask them to be quick, because a background process can be stopped a few minutes after your reply ends.
-3. When the code arrives, write it plus a newline into the FIFO, wait for the process to exit, and check
-   `ant auth status`. If the process had already ended, or the code was rejected (`invalid_grant`), start over at
-   step 1 with a new URL. Never reuse an old code.
-
-If the user pastes an API key into the chat anyway, don't use it: tell them it is now in the chat history and they
-should revoke it in the Console, then use the login above. If the user wants to sign out, run
-`ant auth logout`, which revokes the token.
-
-## Step 2: Judge difficulty and choose the model yourself
-Rate each task (each file, for batches) before sending it. Use the user's model if they named one.
-
-| Level | Typical tasks | Model | max_tokens |
+| Level | Typical tasks | Model | Output limit |
 |---|---|---|---|
-| Easy | format conversion, translation, extraction, OCR clean-up, short summaries, tagging many items | `claude-haiku-5-5` | 2048 |
-| Medium | standard problem walkthroughs, organizing notes, ordinary code or HDL modules, normal long-form writing | `claude-sonnet-5-5` | 8192 |
-| Hard | multi-step derivations and proofs, complex circuit/device/physics analysis, hard problems, system design, subtle bugs | `claude-opus-5-5` | 16000 |
-| Hardest | an Opus attempt is still clearly wrong, or the user asks for the strongest model | `claude-fable-5-2` | 16000 |
+| Easy | format conversion, translation, extraction, short summaries, tagging many items | claude-haiku-5-5 | 2048 |
+| Medium | standard problem walkthroughs, organizing notes, ordinary code or HDL modules, normal long writing | claude-sonnet-5-5 | 8192 |
+| Hard | multi-step derivations and proofs, complex circuit, device or physics analysis, system design, subtle bugs | claude-opus-5-5 | 16000 |
+| Hardest | an Opus attempt is still clearly wrong, or the user asks for the strongest model | claude-fable-5-2 | 16000 |
 
 - Rate by depth of reasoning, not length: long but mechanical is Easy; short but multi-step is Hard.
-- If a wrong answer is costly (exam answers, numbers, code that will ship), go one level up. Unsure means Medium.
-- Hardest is the most expensive: ask the user first.
-- Model IDs are current as of December 2026. If one is rejected as unknown, run `ant models list` and use the
+- If a wrong answer is costly (exam answers, numbers, code that will ship), go one level up. If unsure, choose Medium.
+- Hardest costs the most: ask the user first.
+- These model names are current as of December 2026. If one is rejected, ask ant for the model list and use the
   closest current model of that tier.
 
-Before running, tell the user in one line the level, model and amount of work, for example
+Before running, tell the user in one line the level, the model and the amount of work, for example
 "20 problems: 12 Medium with Sonnet, 8 Hard with Opus."
 
-## Step 3: Send the request
-1. Make a job folder: `api_jobs/<job>/` in the current project.
-2. Write the task into `prompt.md`: what to do, output format, output language (default: the user's language).
-   Put a role or standards into `system.md` if useful.
-3. Write the request body as `body.yaml`. `ant` replaces `"@<path>"` with the file's contents and base64-encodes
-   images and PDFs by itself. Use absolute paths; on Windows Git Bash convert them with `cygpath -m` (C:/...).
-   ```yaml
-   model: claude-sonnet-5-5
-   max_tokens: 8192
-   system: "@/abs/path/system.md"            # optional
-   messages:
-     - role: user
-       content:
-         - type: image                          # png / jpeg / webp / gif
-           source: {type: base64, media_type: image/png, data: "@/abs/path/<image>"}
-         - type: document                       # PDF
-           source: {type: base64, media_type: application/pdf, data: "@/abs/path/<pdf>"}
-         - type: text                           # code or other text files
-           text: "@file:///abs/path/<code file>"
-         - type: text                           # the instructions, last
-           text: "@/abs/path/prompt.md"
-   ```
-   For photos of problems or notes, attach the image itself instead of transcribing it.
-4. Run `ant messages create --format json < body.yaml > resp.json` (redirect the file; don't pipe it).
-5. From `resp.json`, join the `text` of every `content` block whose `type` is `text` and write it to `result.md`.
-   Use Python if available; otherwise rerun with `--transform content.0.text -r > result.md`.
-   Record `model`, `usage.input_tokens`, `usage.output_tokens` and `stop_reason` as one line in
-   `~/.api-offload/usage.csv`.
-6. Batches: one `result_<name>.md` per input. Run one first and show the user; continue after they confirm.
+## 4. Send the request
+- Make a job folder inside the current project for this task.
+- Write the instructions for the API into a file: what to do, the output format, and the output language (the
+  user's language by default). Put a role or standards into a separate system prompt file if useful.
+- Build one Messages API request with ant, following its built-in help for the exact syntax: the chosen model, the
+  output limit, the optional system prompt, and one user message. Let ant read each file by reference instead of
+  pasting its contents: photos of problems or notes as images, PDFs as documents, code or other text as text, and the
+  instructions last. Attach photos directly rather than transcribing them first.
+- Save the full JSON response. Write the text of the reply to a result file in the job folder, and keep a running log
+  of the model, input tokens, output tokens and stop reason for every call.
+- For batches, write one result file per input. Run one item first, show the user, and continue after they confirm.
 
-## Step 4: Check, and escalate once if needed
-- `stop_reason: max_tokens` means the output was cut off: double `max_tokens` and rerun that item.
-- Spot-check: recompute numbers you can verify; compile or run code when possible.
-- If a result is clearly inadequate (wrong derivation, off-topic, broken code), rerun that item one level up and tell
-  the user why. Escalate at most once; if it is still bad, stop and explain. Start similar items one level higher
+## 5. Check, and escalate once if needed
+- A stop reason of max_tokens means the output was cut off: double the output limit and run that item again.
+- Spot-check: recompute numbers you can verify, and compile or run code when possible.
+- If a result is clearly inadequate (a wrong derivation, off-topic, broken code), run that item again one level up and
+  tell the user why. Escalate at most once; if it is still bad, stop and explain. Start similar items one level higher
   for the rest of the session.
 
-## Step 5: Deliver
+## 6. Deliver
 - Don't paste whole results into the conversation; that spends the quota this skill is meant to save.
 - Say where the result files are, with a one- or two-line summary and any problems found.
-- Finish with the totals from `usage.csv`: calls and tokens per model.
+- Finish with totals from the log: calls and tokens per model.
 
-## Errors (read the error text; don't loop on retries)
-| Error text contains | Meaning | Do |
-|---|---|---|
-| `aren't logged in`, 401, `authentication`, `invalid_grant` | not logged in, or login expired | Step 1 again |
-| `credit`, `billing`, `balance` | credit balance too low | the user tops up at platform.claude.com (Billing). Never finish silently on the subscription instead |
-| `no such host`, `timeout`, `connection`, `proxy` | network | explain (Step 0); retry at most once |
-| `command not found` / no `ant` | ant not installed | point to the README's "Install ant" section; don't install it |
-| 429, 529, `overloaded`, `rate limit` | busy | wait 15, 30, then 45 seconds between up to 3 retries |
-| anything else | other | show the raw error; don't guess |
+## When something goes wrong
+Read the error text, act once, and don't loop on retries.
+- Not signed in, or the sign-in expired: go back to step 2.
+- Credit balance too low: the user tops up in the Claude Console under Billing. Never finish silently on the
+  subscription instead.
+- Network failure: explain it as in step 1 and try once more at most.
+- Busy or rate limited: wait 15, 30 and then 45 seconds between at most three tries.
+- ant missing: point to the README; don't obtain it yourself.
+- Anything else: show the raw error to the user; don't guess.
 
-## Principles
-- Don't put passwords, keys or other secrets into prompts.
-- Never overwrite the user's own files; results live in job folders.
