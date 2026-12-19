@@ -1,6 +1,6 @@
 {
   "name": "qwas-api-offload",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "Hand heavy generation work to the Claude API, billed to your own Console organization, through Anthropic's ant CLI, choosing Haiku, Sonnet, Opus or Fable by task difficulty. For Claude Code on your own computer.",
   "author": {
     "name": "aqqsz889-spec",
