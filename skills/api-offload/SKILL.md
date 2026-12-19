@@ -16,6 +16,29 @@ Reply in the user's language.
   problem set, a big file to summarize.
 - Not for quick questions or back-and-forth discussion, or when the user says not to.
 
+## First-time guide
+The first time this skill is used in a conversation, or whenever the user asks how to use it, show this guide in the
+user's language before starting any work, then ask whether to continue. Keep it short and concrete.
+
+1. What it does: the heavy part of a task goes to the Claude API and is billed to the user's Claude Console
+   organization. This conversation only plans and checks, so it uses little of their subscription quota. Every run
+   reports which model was used and how many tokens it took.
+2. What they need: a Claude Console organization with credit (see Billing in the Claude Console), and Anthropic's ant
+   CLI version 2.21.0 ready on this computer, as the plugin's README describes. Check ant as in step 1 below and tell
+   them whether it is ready.
+3. Signing in, once per computer: an Anthropic sign-in page opens in the browser. They sign in to the Claude Console,
+   choose the organization to bill, and approve. If no browser opens, they get a link instead and send back the
+   one-time code shown on the page. They never paste anything else into the chat.
+4. How to ask, with examples they can copy:
+   - "Use the API to explain this problem", with a photo or file attached.
+   - "Use the API for every file in this folder": one sample runs first, the rest after they confirm.
+   - "Use the API with Opus" to choose the model. Otherwise the skill picks the model by difficulty and says which
+     one in one line before running.
+   - "Don't use the API this time" keeps the work in the conversation.
+5. What they get: result files in a job folder inside the project, a one- or two-line summary, and the token totals
+   per model. If a result is weak, the item runs once more one level up, and they are told why.
+6. Cost and stopping: the Hardest level always asks first, and they can ask to sign out of ant at any time.
+
 ## 1. Check that ant is ready
 This skill relies on Anthropic's official ant CLI, version 2.21.0, which the user sets up on their own computer
 beforehand, as the plugin's README says. This skill never obtains or sets up software for the user.
@@ -23,7 +46,7 @@ beforehand, as the plugin's README says. This skill never obtains or sets up sof
 - Look for ant on the user's computer and confirm its version.
 - If ant isn't there, stop. Tell the user this skill needs it and point them to the README. Don't obtain it yourself, and don't
   quietly do the work on the subscription instead.
-- Cloud sandboxes (claude.ai chat, the mobile app, cloud sessions) don't have ant, so this skill works in Claude Code
+- Cloud sandboxes (web chat, the mobile app, cloud sessions) don't have ant, so this skill works in Claude Code
   on the user's own computer. Say so if the user asks for it elsewhere.
 - If the Claude API can't be reached, stop and explain that a proxy or firewall on the computer is the usual cause.
 
