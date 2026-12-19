@@ -91,11 +91,11 @@ Before running, tell the user in one line the level, model and amount of work, f
      - role: user
        content:
          - type: image                          # png / jpeg / webp / gif
-           source: {type: base64, media_type: image/png, data: "@/abs/path/photo.png"}
+           source: {type: base64, media_type: image/png, data: "@/abs/path/<image>"}
          - type: document                       # PDF
-           source: {type: base64, media_type: application/pdf, data: "@/abs/path/file.pdf"}
+           source: {type: base64, media_type: application/pdf, data: "@/abs/path/<pdf>"}
          - type: text                           # code or other text files
-           text: "@file:///abs/path/module.v"
+           text: "@file:///abs/path/<code file>"
          - type: text                           # the instructions, last
            text: "@/abs/path/prompt.md"
    ```
